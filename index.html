@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>重編國語辭典・本地詞條庫</title>
+<style>
+  :root{--bg:#fbfaf7;--fg:#22201c;--mut:#7a746a;--line:#e2ddd3;--acc:#8a5a2b}
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.7 "Noto Serif TC","Songti TC",serif;background:var(--bg);color:var(--fg)}
+  header{padding:18px 22px 10px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+  h1{margin:0 0 2px;font-size:20px;font-weight:600}
+  .sub{color:var(--mut);font-size:12px}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  input,select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--fg)}
+  input{flex:1;min-width:180px}
+  main{padding:10px 22px 60px;max-width:1000px;margin:0 auto}
+  .meta{color:var(--mut);font-size:12px;margin:8px 0}
+  ul{list-style:none;padding:0;margin:0}
+  li{padding:8px 0;border-bottom:1px dashed var(--line);display:flex;gap:10px;align-items:baseline}
+  li b{font-size:18px;cursor:pointer;color:var(--acc)}
+  li span{color:var(--mut);font-size:13px}
+  #view{padding:0 22px 40px;max-width:900px;margin:0 auto}
+  #view article{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 22px;margin-top:12px}
+  #view h2{font-size:26px;margin:0 0 4px}
+  #view h3{font-size:15px;margin:18px 0 6px;color:var(--acc);border-left:3px solid var(--acc);padding-left:8px}
+  #view pre.raw{white-space:pre-wrap;font:14px/1.7 ui-monospace,Menlo,monospace;background:#f6f4ef;padding:12px;border-radius:8px}
+  a{color:var(--acc)}
+</style>
+</head>
+<body>
+<header>
+  <h1>重編國語辭典・本地詞條庫</h1>
+  <div class="sub" id="stat">載入索引中…</div>
+  <div class="bar">
+    <input id="q" placeholder="查字詞、注音（ㄅㄚ）、漢語拼音（ba）" autocomplete="off">
+    <select id="scope"><option value="all">全部</option><option value="1">單字</option><option value="2+">複詞</option></select>
+    <select id="rad"><option value="">全部部首</option></select>
+  </div>
+</header>
+<main>
+  <div class="meta" id="hint">輸入任一字詞開始查；結果上限 200 筆。</div>
+  <ul id="list"></ul>
+</main>
+<div id="view"></div>
+<script src="data/idx.js"></script>
+<script>
+const D = window.DICT_INDEX || [];
+const q = document.getElementById('q');
+const scope = document.getElementById('scope');
+const rad = document.getElementById('rad');
+const list = document.getElementById('list');
+const view = document.getElementById('view');
+const stat = document.getElementById('stat');
+const hint = document.getElementById('hint');
+
+stat.textContent = `共 ${D.length.toLocaleString()} 條｜單字 ${D.filter(x=>x.n===1).length.toLocaleString()}｜複詞 ${D.filter(x=>x.n>1).length.toLocaleString()}`;
+[...new Set(D.filter(x=>x.b).map(x=>x.b))].sort().forEach(b=>{
+  const o=document.createElement('option'); o.value=b; o.textContent=b+'部'; rad.appendChild(o);
+});
+
+function render(){
+  const kw = q.value.trim(); const sc = scope.value; const r = rad.value;
+  if(!kw && !r){ list.innerHTML=''; hint.textContent='輸入任一字詞開始查；結果上限 200 筆。'; return; }
+  const lk = kw.toLowerCase();
+  const out = D.filter(x=>{
+    if(sc==='1' && x.n!==1) return false;
+    if(sc==='2+' && x.n===1) return false;
+    if(r && x.b!==r) return false;
+    if(!kw) return true;
+    return x.w.includes(kw) || x.z.includes(kw) || x.y.toLowerCase().includes(lk);
+  }).slice(0,200);
+  hint.textContent = `符合 ${out.length>=200?'200+':out.length} 筆`;
+  list.innerHTML = out.map(x=>`<li><b data-p="${x.p}" data-w="${x.w}">${x.w}</b><span>${x.z}｜${x.y}${x.b?'｜'+x.b+'部':''}｜${x.n}字</span></li>`).join('');
+}
+function md2html(md){
+  let h = md.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  h = h.replace(/^### (.*)$/gm,'<h4>$1</h4>').replace(/^## (.*)$/gm,'<h3>$1</h3>').replace(/^# (.*)$/gm,'<h2>$1</h2>');
+  h = h.replace(/\[([^\]]+)\]\(([^)]+)\)/g,'<a href="#" data-rel="$2">$1</a>');
+  h = h.replace(/^- (.*)$/gm,'• $1');
+  return h.replace(/\n{2,}/g,'<br><br>').replace(/\n/g,'<br>');
+}
+async function openEntry(p, w){
+  view.scrollIntoView({behavior:'smooth'});
+  try{
+    const r = await fetch('entries/'+encodeURI(p));
+    if(!r.ok) throw 0;
+    const t = await r.text();
+    view.innerHTML = '<article>'+md2html(t)+'<p class="meta">檔案：entries/'+p+'</p></article>';
+  }catch(e){
+    view.innerHTML = `<article><h2>${w}</h2><p class="meta">此瀏覽器以 file:// 開啟，無法直接讀取檔案內容。請用本機服務開啟：<code>bash scripts/serve.sh</code>，或直接開檔案 <a href="entries/${p}">entries/${p}</a>。</p></article>`;
+  }
+}
+list.addEventListener('click', ev=>{
+  const b = ev.target.closest('b[data-p]'); if(b) openEntry(b.dataset.p, b.dataset.w);
+});
+view.addEventListener('click', ev=>{
+  const a = ev.target.closest('a[data-rel]'); if(a){ ev.preventDefault(); openEntry(a.dataset.rel.replace(/^\.\.\//,''), a.textContent); }
+});
+q.addEventListener('input', render); scope.addEventListener('change', render); rad.addEventListener('change', render);
+</script>
+</body>
+</html>
