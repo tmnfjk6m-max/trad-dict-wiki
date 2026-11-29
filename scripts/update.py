@@ -88,3 +88,10 @@ if __name__ == "__main__":
             if ids:
                 f.write(f"## {title}（前 30 筆字詞號）\n" + "、".join(ids[:30]) + "\n\n")
     log(f"重建完成：新增 {len(added)}／刪除 {len(removed)}／修改 {len(changed)}，報告 {os.path.basename(rep)}")
+    if "--no-publish" not in sys.argv:
+        pub = subprocess.run(["bash", os.path.join(ROOT, "scripts", "publish.sh"), ver], capture_output=True, text=True)
+        tail = (pub.stdout or pub.stderr or "").strip().splitlines()
+        for line in tail[-2:]:
+            print("PUBLISH:", line)
+        log("已推送 GitHub 並發 Release" if pub.returncode == 0 else f"GitHub 推送失敗：{tail[-1] if tail else ''}",
+            "update" if pub.returncode == 0 else "error")
