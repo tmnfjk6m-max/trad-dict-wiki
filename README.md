@@ -47,3 +47,13 @@ Release 附件解開後放到 `entries/`，即可用查詢頁讀全文。
 採「創用 CC－姓名標示－禁止改作 3.0 臺灣」授權：允許重製、散布、傳輸（含商業利用），**不得修改個別條目的詞目、部首、筆畫、字形、音讀及釋義，不得轉為簡化字**。本庫只做欄位拆解、排序、索引與排版，條目內容原樣保留。
 
 再散布時請完整保留 `使用說明_教育部.pdf` 與 `授權說明.md`。
+
+## 改進建議 / Feedback
+
+此倉長期開放改進窗口，舉凡錯漏、功能、用法與文件之議，皆樂於收受：
+
+- **開 Issue**：[使用「改進建議」範本](https://github.com/tmnfjk6m-max/trad-dict-wiki/issues/new?template=improvement.yml)
+- **來信**：tmnfjk6m@icloud.com（飛書帳號統一信箱）
+- **全部專案總覽**：https://tmnfjk6m-max.github.io/project-feedback/
+
+Suggestions and bug reports are welcome via GitHub Issues or email (tmnfjk6m@icloud.com).
